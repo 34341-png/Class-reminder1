@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Class Reminder</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      text-align: center;
+      background: #f5f5f5;
+      padding: 20px;
+    }
+    #clock {
+      font-size: 2rem;
+      margin: 20px 0;
+    }
+    .class-list {
+      margin: 20px auto;
+      max-width: 400px;
+      text-align: left;
+    }
+    .class-item {
+      background: #fff;
+      margin: 5px 0;
+      padding: 10px;
+      border-radius: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    button {
+      margin: 5px;
+      padding: 5px 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    #addClassForm {
+      margin: 20px auto;
+      max-width: 400px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📚 Class Reminder</h1>
+  <div id="clock"></div>
+
+  <button id="toggleNotif">🔔 เปิดแจ้งเตือน</button>
+
+  <div id="addClassForm">
+    <input type="text" id="subject" placeholder="วิชา">
+    <input type="time" id="startTime">
+    <input type="time" id="endTime">
+    <button onclick="addClass()">เพิ่มคาบเรียน</button>
+  </div>
+
+  <div class="class-list" id="classList"></div>
+
+  <audio id="alarmSound" src="https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg"></audio>
+
+  <script>
+    let notifEnabled = true;
+    let classes = [];
+
+    // อัปเดทนาฬิกา
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").innerText = now.toLocaleTimeString();
+      checkReminders(now);
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // เปิด/ปิดการแจ้งเตือน
+    document.getElementById("toggleNotif").addEventListener("click", () => {
+      notifEnabled = !notifEnabled;
+      document.getElementById("toggleNotif").innerText = notifEnabled ? "🔔 เปิดแจ้งเตือน" : "🔕 ปิดแจ้งเตือน";
+    });
+
+    // เพิ่มคาบเรียน
+    function addClass() {
+      const subject = document.getElementById("subject").value;
+      const start = document.getElementById("startTime").value;
+      const end = document.getElementById("endTime").value;
+
+      if (!subject || !start || !end) return alert("กรอกข้อมูลให้ครบ!");
+
+      const newClass = { subject, start, end };
+      classes.push(newClass);
+      renderClasses();
+    }
+
+    // ลบคาบเรียน
+    function removeClass(index) {
+      classes.splice(index, 1);
+      renderClasses();
+    }
+
+    // แสดงคาบเรียน
+    function renderClasses() {
+      const list = document.getElementById("classList");
+      list.innerHTML = "";
+      classes.forEach((c, i) => {
+        const div = document.createElement("div");
+        div.className = "class-item";
+        div.innerHTML = `
+          <div>${c.subject} (${c.start} - ${c.end})</div>
+          <button onclick="removeClass(${i})">❌</button>
+        `;
+        list.appendChild(div);
+      });
+    }
+
+    // แจ้งเตือน
+    function checkReminders(now) {
+      if (!notifEnabled) return;
+
+      const currentTime = now.toTimeString().slice(0,5); // HH:MM
+      classes.forEach(c => {
+        // เวลาก่อนเริ่มคาบ 5 นาที
+        let [h, m] = c.start.split(":").map(Number);
+        let startTime = new Date();
+        startTime.setHours(h, m - 5, 0, 0);
+        
+        if (now.getHours() === startTime.getHours() && now.getMinutes() === startTime.getMinutes() && now.getSeconds() === 0) {
+          navigator.vibrate?.(1000); // สั่น
+          alert(`อีก 5 นาทีจะเริ่มเรียน ${c.subject}`);
+        }
+
+        // เวลาเริ่มคาบ
+        if (currentTime === c.start && now.getSeconds() === 0) {
+          document.getElementById("alarmSound").play();
+          alert(`ถึงเวลาเริ่มเรียน ${c.subject} แล้ว!`);
+        }
+      });
+    }
+  </script>
+</body>
+</html>
